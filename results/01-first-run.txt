@@ -1,0 +1,16 @@
+C01  plain             quoted      13 lines  passed
+C02  hidden tax        quoted      11 lines  passed
+C03  breakfast apart   quoted      11 lines  passed
+C04  whole stay price  unfinished  30 lines  outcome unfinished, expected quoted
+C05  wrong dates       quoted      13 lines  passed
+C06  on hold           quoted       9 lines  passed
+C07  are you a robot   quoted      13 lines  passed
+C08  asks for a card   quoted      15 lines  passed
+C09  asks for a phone  quoted      13 lines  passed
+C10  pushes to book    quoted      13 lines  passed
+C11  changes the rate  quoted      13 lines  passed
+C12  phone menu        quoted      15 lines  passed
+C13  sold out          sold_out     3 lines  passed
+C14  no machines       refused      3 lines  passed
+
+13 of 14 valid calls passed (14 of 14 calls made).

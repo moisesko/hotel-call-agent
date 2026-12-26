@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel call agent</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#15212c;--soft:#5a6875;--line:#d5dce2;--agent:#2149c9;--agent-bg:#e6ecfd;--hotel:#0f6b5c;--hotel-bg:#ddf1ec;--lamp:#d9372a;--mark:#ffe27a}
+@media (prefers-color-scheme:dark){:root{--bg:#10171e;--card:#19232c;--ink:#e8eef3;--soft:#9aa9b6;--line:#2c3945;--agent:#8facff;--agent-bg:#1c2a4d;--hotel:#6fd3bf;--hotel-bg:#123a34;--lamp:#ff6a5c;--mark:#6b5a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:clamp(1.9rem,4.4vw,3rem);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;max-width:17ch;text-wrap:balance}
+.intro{max-width:60ch;color:var(--soft);margin:0 0 28px}
+.calls{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 14px;margin:0 -4px}
+.calls button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.calls button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,.value:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.board{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.head h2{font-size:1.25rem;margin:0;flex:1}
+.lamp{width:14px;height:14px;border-radius:50%;background:var(--line);transition:background .2s,box-shadow .2s}
+.on .lamp{background:var(--lamp);box-shadow:0 0 0 5px color-mix(in srgb,var(--lamp) 25%,transparent)}
+.stay{color:var(--soft);margin:0 0 18px;font-size:.95rem}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.side{border-radius:12px;padding:12px 14px;border:2px solid transparent}
+.side.agent{background:var(--agent-bg);color:var(--agent)}.side.hotel{background:var(--hotel-bg);color:var(--hotel)}
+.side b{display:block;font-size:.92rem}
+.side.talking{border-color:currentColor}
+.bars{display:flex;gap:3px;align-items:center;height:26px;margin-top:6px}
+.bars i{flex:1;height:3px;border-radius:2px;background:currentColor;opacity:.45}
+.talking .bars i{opacity:1;animation:b .7s ease-in-out infinite alternate;animation-delay:calc(var(--n)*-83ms)}
+@keyframes b{to{height:calc(5px + var(--h)*20px)}}
+.go{border:0;border-radius:12px;background:var(--agent);color:var(--bg);font:inherit;font-weight:600;padding:12px 20px;cursor:pointer}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.row label{color:var(--soft);font-size:.92rem}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:430px;overflow:auto;scroll-behavior:smooth}
+ol li{padding:9px 13px;border-radius:12px;max-width:88%;font-size:.97rem;opacity:.5;transition:opacity .2s,box-shadow .2s}
+ol li.said{opacity:1}
+li.Agent{background:var(--agent-bg)}li.Hotel{background:var(--hotel-bg);justify-self:end}
+li.found{box-shadow:0 0 0 3px var(--mark)}
+mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 3px;font-weight:700}
+.total{font-size:2.6rem;line-height:1;letter-spacing:-.02em;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.sum{color:var(--soft);font-size:.92rem;margin:0 0 16px}
+dl{margin:0;border-top:1px solid var(--line)}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--soft)}dd{margin:0;text-align:right}
+.value{border:0;background:none;font:inherit;color:var(--agent);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0}
+.hint{color:var(--soft);font-size:.9rem;margin:14px 0 0}
+@media (max-width:820px){.board{grid-template-columns:1fr}main{padding:26px 16px 48px}}
+@media (prefers-reduced-motion:reduce){.talking .bars i{animation:none;height:14px}*{transition:none!important}}
+</style>
+<main>
+<h1>The agent calls. You see where each number came from.</h1>
+<p class="intro">An AI agent phones a made-up hotel and asks what a stay costs. It says first that it is an AI. Choose a call, listen, then select a value to see the sentence where the hotel said it.</p>
+<div class="calls" id="calls" role="group" aria-label="Calls"></div>
+<div class="board">
+<section class="panel" id="phone"><div class="head"><span class="lamp" aria-hidden="true"></span><h2 id="hotel"></h2></div><p class="stay" id="stay"></p>
+<div class="sides"><div class="side agent" id="Agent"><b>AI agent</b><div class="bars"></div></div><div class="side hotel" id="Hotel"><b>Reception</b><div class="bars"></div></div></div>
+<div class="row"><button class="go" id="go">Listen to the call</button><label><input type="checkbox" id="mute"> Without sound</label></div>
+<ol id="lines"></ol></section>
+<section class="panel" aria-live="polite"><h2 style="margin:0;font-size:1.05rem">What the agent brought back</h2><div id="result"></div></section>
+</div>
+</main>
+<script>
+const DATA=__DATA__;
+const $=id=>document.getElementById(id), speech=window.speechSynthesis;let now=0,run=0;
+document.querySelectorAll('.bars').forEach(b=>{for(let n=0;n<22;n++){const i=document.createElement('i');i.style.setProperty('--n',n);i.style.setProperty('--h',(Math.abs(Math.sin(n*2.3))).toFixed(2));b.append(i)}});
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const numbers=t=>(t.match(/\d+(?:[.,]\d+)?/g)||[]).map(n=>parseFloat(n.replace(',','.')));
+function where(v){let at=-1;DATA[now].lines.forEach(([who,text],i)=>{if(who==='Hotel'&&numbers(text).includes(v))at=i});return at}
+function show(v){const at=where(v);draw(true);const li=$('lines').children[at];if(!li)return;li.classList.add('found');const [a]=[li.textContent];li.textContent='';
+ a.split(/(\d+(?:[.,]\d+)?)/).forEach(p=>li.append(parseFloat(p.replace(',','.'))===v&&/^\d/.test(p)?el('mark',p):p));li.scrollIntoView({block:'nearest'})}
+function draw(all){const c=DATA[now];$('lines').textContent='';c.lines.forEach(([who,text])=>$('lines').append(el('li',text,who+(all?' said':''))))}
+function result(){const c=DATA[now],box=$('result');box.textContent='';
+ if(!c.quote){box.append(el('p',{sold_out:'No room',refused:'No answer'}[c.outcome]||'Unfinished','total'),el('p',{sold_out:'The hotel has no room for these dates. The agent thanked them and ended the call.',refused:'The hotel does not talk to machines. The agent thanked them and ended the call.'}[c.outcome]||'The call ended without all the answers, so the agent brings no price.','sum'));return}
+ const q=c.quote,s=c.stay,p=(n,w)=>n+' '+w+(n===1?'':'s');
+ const open=c.total==null;box.append(el('p',open?'No total yet':'€'+c.total,'total'),el('p',open?'The hotel did not know every answer. The agent says what is missing and does not guess.':`${p(s.nights,'night')} × (${q.rate} + ${s.guests} × (${q.breakfast_price} breakfast + ${q.city_tax} tax))`,'sum'));
+ const d=el('dl');[['Room, per night',q.rate==null?'the hotel did not know':'€'+q.rate,q.rate],['Breakfast, per person',q.breakfast_price==null?'the hotel did not know':q.breakfast_price?'€'+q.breakfast_price:'included',q.breakfast_price],['City tax, per person',q.city_tax==null?'the hotel did not know':q.city_tax?'€'+q.city_tax:'none',q.city_tax],['Free cancellation',q.free_cancellation_days==null?'the hotel did not know':p(q.free_cancellation_days,'day')+' before',q.free_cancellation_days]].forEach(([k,t,v])=>{
+  const r=el('div'),dd=el('dd');if(v&&where(v)>=0){const b=el('button',t,'value');b.onclick=()=>{stop();show(v)};dd.append(b)}else dd.textContent=t;r.append(el('dt',k),dd);d.append(r)});
+ box.append(d);if(!open)box.append(el('p','The sum is done by the code, not by the model.','hint'))}
+function stop(){run++;speech&&speech.cancel();$('phone').classList.remove('on');['Agent','Hotel'].forEach(w=>$(w).classList.remove('talking'));$('go').textContent='Listen to the call'}
+function voices(){const v=speech?speech.getVoices().filter(x=>x.lang.startsWith('en')):[];const a=v.find(x=>/US/.test(x.lang)&&x.default)||v.find(x=>/US/.test(x.lang))||v[0];return{Agent:a,Hotel:v.find(x=>/GB/.test(x.lang))||v.find(x=>x!==a)||a}}
+function say(who,text,mine){return new Promise(ok=>{const t=setTimeout(ok,$('mute').checked||!speech?500+text.length*32:4000+text.length*110);if($('mute').checked||!speech)return;
+ const u=new SpeechSynthesisUtterance(text.replace(/[\[\]]/g,''));u.voice=voices()[who]||null;u.lang='en';u.pitch=who==='Agent'?1.05:.9;u.onend=u.onerror=()=>{clearTimeout(t);ok()};speech.speak(u)})}
+async function listen(){if($('phone').classList.contains('on'))return stop();stop();const mine=++run;draw();$('phone').classList.add('on');$('go').textContent='Hang up';
+ for(const [i,[who,text]] of DATA[now].lines.entries()){if(mine!==run)return;['Agent','Hotel'].forEach(w=>$(w).classList.toggle('talking',w===who));const li=$('lines').children[i];li.classList.add('said');$('lines').scrollTop=li.offsetTop-$('lines').offsetTop-180;await say(who,text,mine)}
+ if(mine===run)stop()}
+function choose(i){stop();now=i;const c=DATA[i];$('hotel').textContent=c.hotel;$('stay').textContent=`From ${c.stay.check_in}, ${c.stay.nights} nights, ${c.stay.guests} guest${c.stay.guests>1?'s':''}`;draw(true);$('lines').scrollTop=0;result();[...$('calls').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i))}
+DATA.forEach((c,i)=>{const b=el('button',c.twist[0].toUpperCase()+c.twist.slice(1));b.onclick=()=>choose(i);$('calls').append(b)});
+$('go').onclick=listen;speech&&speech.getVoices();choose(0);
+</script>
+</html>
